@@ -284,3 +284,15 @@ static func judge_landing(t: SkaterTuning, heading: Vector3, velocity: Vector3, 
 		out["ok"] = false
 		out["reason"] = "Landed sideways"
 	return out
+
+
+## The bail message for hitting [param collider] at [param speed_ms]:
+## "Hit a tree at 31 mph". Courses tag bodies with a "crash_name" meta;
+## untagged ground (terrain faces) reads as the ground, anything else as an obstacle.
+static func obstacle_crash_reason(collider: Object, speed_ms: float) -> String:
+	var what: String = "an obstacle"
+	if collider != null and collider.has_meta(&"crash_name"):
+		what = String(collider.get_meta(&"crash_name"))
+	elif collider is Node and String((collider as Node).name).begins_with("Ground_"):
+		what = "a steep bank"
+	return "Hit %s at %d mph" % [what, roundi(speed_ms * 2.2369)]

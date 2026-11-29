@@ -10,6 +10,8 @@ func _init() -> void:
 	test_speed_reads_in_mph()
 	test_meter_needle_follows_lean()
 	test_meter_shows_where_grip_runs_out()
+	test_controls_hint_matches_device()
+	test_crash_reason_names_what_you_hit()
 	print("HudReadouts tests: %s" % ("PASS" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 
@@ -42,3 +44,22 @@ func test_meter_shows_where_grip_runs_out() -> void:
 	check(edge > 0.0 and edge < 1.0, "at 90 km/h the wash zone starts before full lean (%.2f)" % edge)
 	check(CarveMeter.radius_text(6.04) == "6 m", "radius reads in whole metres")
 	check(CarveMeter.radius_text(0.8) == "0.8 m", "tight radii read to a tenth")
+
+
+func test_controls_hint_matches_device() -> void:
+	check(Hud.controls_hint(false).contains("W push"), "keyboard hint names keys")
+	check(Hud.controls_hint(true).contains("RT push"), "gamepad hint names triggers")
+	check(not Hud.controls_hint(true).contains("Space"), "gamepad hint has no keyboard keys")
+
+
+func test_crash_reason_names_what_you_hit() -> void:
+	var tree := StaticBody3D.new()
+	tree.set_meta(&"crash_name", "a tree")
+	check(SkateMath.obstacle_crash_reason(tree, 13.9) == "Hit a tree at 31 mph",
+		"tagged body is named with mph (%s)" % SkateMath.obstacle_crash_reason(tree, 13.9))
+	var bank := StaticBody3D.new()
+	bank.name = "Ground_3_4"
+	check(SkateMath.obstacle_crash_reason(bank, 10.0).begins_with("Hit a steep bank"), "terrain reads as a bank")
+	check(SkateMath.obstacle_crash_reason(null, 10.0) == "Hit an obstacle at 22 mph", "unknown reads as an obstacle")
+	tree.free()
+	bank.free()

@@ -82,12 +82,22 @@ func advance(t: float) -> void:
 ## "lift". Feature "style": "building" sinks each box to the lowest ground
 ## under it and stands it [code]height[/code] above the highest; "prop" sits
 ## it on the ground at its centre and tilts it with the slope.
+## What a bail into each solids feature is called ("Hit <name> at N mph").
+const CRASH_NAMES: Dictionary = {
+	"houses": "a building", "downtown": "a building", "parked_cars": "a parked car",
+	"street_works": "the street works", "open_block_props": "an obstacle",
+	"steps_hedges": "a hedge", "seawall_rail": "the seawall rail", "pier_piles": "the pier",
+	"pier_rails": "the pier rail",
+}
+
+
 func solids(f: Dictionary) -> void:
 	var building: bool = String(f.get("style", "building")) == "building"
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var body := StaticBody3D.new()
 	body.name = String(f.get("id", "Solids"))
+	body.set_meta(&"crash_name", CRASH_NAMES.get(String(f.get("id", "")), "a wall" if building else "an obstacle"))
 	add_child(body)
 	var collide: bool = bool(f.get("collide", true))
 	for it: Dictionary in f["items"]:

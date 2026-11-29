@@ -230,7 +230,9 @@ func boulders(f: Dictionary) -> void:
 		var p: Vector2 = c + Vector2(cos(a), sin(a)) * r
 		var s: float = rng.randf_range(smin, smax)
 		var basis := Basis.from_euler(Vector3(rng.randf() * 0.6, rng.randf() * TAU, rng.randf() * 0.6))
-		_static_box(ground(p, s * 0.25), basis, Vector3(s, s * 0.8, s * 1.1), f.get("kind", "boulder"), true)
+		var rock: StaticBody3D = _static_box(ground(p, s * 0.25), basis, Vector3(s, s * 0.8, s * 1.1), f.get("kind", "boulder"), true)
+		if rock:
+			rock.set_meta(&"crash_name", "a rock")
 
 
 ## Trees scattered in a circle, or along the fan margin when "margin" is set.
@@ -329,6 +331,7 @@ func chairlift(f: Dictionary) -> void:
 func _tree(p: Vector2, scale: float) -> void:
 	var g: Vector3 = ground(p, -0.3)
 	var body := StaticBody3D.new()
+	body.set_meta(&"crash_name", "a tree")
 	add_child(body)
 	body.position = g + Vector3(0, 3.0 * scale, 0)
 	var shape := CylinderShape3D.new()

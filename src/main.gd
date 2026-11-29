@@ -154,6 +154,7 @@ func _physics_process(dt: float) -> void:
 	if ghost:
 		ghost.show_at(_ghost_time)
 	hud.show_run(run_time, skater.get_speed(), best_time)
+	hud.show_waiting(skater.waiting_for_start and not finished)
 
 
 func _on_crashed(reason: String) -> void:
@@ -177,8 +178,9 @@ func restart_run() -> void:
 
 func _on_respawned() -> void:
 	# A crash sends you to the last checkpoint with the clock still running
-	# (game brief: checkpoint mode); a restart goes back to the top.
-	if _restarting or finished:
+	# (game brief: checkpoint mode); a restart goes back to the top. A crash
+	# before the first checkpoint is a clean restart: same spot, fresh clock.
+	if _restarting or finished or _splits.is_empty():
 		_restarting = false
 		run_time = 0.0
 		running = false

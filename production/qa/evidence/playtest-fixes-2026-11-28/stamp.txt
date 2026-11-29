@@ -1,0 +1,7 @@
+Reviewed-Content-Hash: src/ui/hud.gd 22eea23f6dc2c26a93a5352b91153838698462ff
+Reviewed-Content-Hash: src/ui/carve_meter.gd 47629e106466ae4c54007a7dfe3ebda5d2b03932
+Reviewed-Content-Hash: src/main.gd 4cad06b1bfae53c43c14a69bfec1763f16b8a1e8
+Reviewed-Content-Hash: src/player/skater.gd ab802f156eb01b34ff7aa3026b8c1fcb2bd44e7f
+Reviewed-Content-Hash: src/player/skate_math.gd df0b4b434588f3921ce92756690ced0f16c74401
+Reviewed-Content-Hash: src/levels/course/course_kit.gd fb8b3f6b5eee7b5c9be3f89a3148323214c45722
+Reviewed-Content-Hash: src/levels/course/city_kit.gd cb60943052535a599044e44d470dcc5d98a5c35a

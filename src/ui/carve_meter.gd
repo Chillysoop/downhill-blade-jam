@@ -50,7 +50,7 @@ func _draw() -> void:
 	var speed: float = skater.get_speed()
 	var c := Vector2(size.x * 0.5, size.y)
 	var r: float = dial_radius
-	var base := Color(0.1, 0.1, 0.12, 0.3 * opacity / 0.55)
+	var base := Color(0.1, 0.1, 0.12, 0.5 * opacity / 0.55)
 	# Dial: a half ring from full left (PI) to full right (2 PI).
 	draw_arc(c, r, PI, TAU, 48, base, 10.0, true)
 	var edge: float = grip_edge(t, speed, skater.tuck_amount)
@@ -64,6 +64,7 @@ func _draw() -> void:
 	var tip: Vector2 = c + Vector2(cos(ang), sin(ang)) * (r + 8.0)
 	var hot: bool = absf(k) > edge
 	var needle_col := Color(1.0, 0.45, 0.35, opacity + 0.3) if hot else Color(1, 1, 1, opacity + 0.3)
+	draw_line(c + Vector2(cos(ang), sin(ang)) * (r - 18.0), tip, Color(0, 0, 0, 0.7), 7.0, true)
 	draw_line(c + Vector2(cos(ang), sin(ang)) * (r - 18.0), tip, needle_col, 4.0, true)
 	# Numbers: the radius you are carving now, and the tightest at this speed.
 	var tight: float = SkateMath.tightest_radius(t, speed, skater.tuck_amount)
@@ -73,5 +74,6 @@ func _draw() -> void:
 	var fs: int = 18
 	var w: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
 	var at: Vector2 = c + Vector2(-w * 0.5, -r * 0.3)
-	draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, opacity * 0.6))
+	# A solid dark outline keeps the numbers readable over pale concrete.
+	draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0, 0, 0, 0.85))
 	draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, opacity + 0.3))

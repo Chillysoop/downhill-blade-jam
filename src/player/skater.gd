@@ -429,7 +429,7 @@ func _after_move(pre_vel: Vector3, dt: float) -> void:
 		if cn.angle_to(Vector3.UP) > floor_max_angle + 0.02:
 			var impact: float = -pre_vel.dot(cn)
 			if impact > tuning.crash_wall_speed:
-				_crash("Hit an obstacle")
+				_crash(SkateMath.obstacle_crash_reason(c.get_collider(), pre_vel.length()))
 				return
 
 	if is_on_floor():

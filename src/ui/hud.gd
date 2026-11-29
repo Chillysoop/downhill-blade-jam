@@ -11,6 +11,9 @@ var _ground_label: Label
 var _carve_meter: CarveMeter
 
 
+var _hint: Label
+
+
 func _ready() -> void:
 	_timer_label = _label(Vector2(24, 18), 44)
 	_speed_label = _label(Vector2(24, 76), 28)
@@ -35,13 +38,13 @@ func _ready() -> void:
 	_carve_meter.offset_top = -170.0
 	_carve_meter.offset_bottom = -56.0
 	add_child(_carve_meter)
-	var hint := _label(Vector2(24, 0), 18)
-	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	hint.offset_left = 24.0
-	hint.offset_top = -44.0
-	hint.offset_bottom = -12.0
-	hint.text = "Press any control to drop in.   A/D steer   W push / tuck   S brake   Space hold+release jump (tap = hop)   R restart   Esc pause"
-	hint.modulate = Color(1, 1, 1, 0.75)
+	_hint = _label(Vector2(24, 0), 18)
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_hint.offset_left = 24.0
+	_hint.offset_top = -44.0
+	_hint.offset_bottom = -12.0
+	_hint.modulate = Color(1, 1, 1, 0.75)
+	_hint.text = controls_hint(not Input.get_connected_joypads().is_empty())
 	var build := _label(Vector2(0, 0), 14)
 	build.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	build.offset_left = -160.0
@@ -50,6 +53,22 @@ func _ready() -> void:
 	build.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	build.text = "build " + BuildId.SHA
 	build.modulate = Color(1, 1, 1, 0.5)
+
+
+## The controls reminder shown while waiting at the start: gamepad
+## buttons when a pad is connected, keyboard keys otherwise.
+static func controls_hint(gamepad: bool) -> String:
+	if gamepad:
+		return "Press any button to drop in.   Left stick steer   RT push / tuck   LT brake   A hold+release jump (tap = hop)   Y restart   Start pause"
+	return "Press any control to drop in.   A/D steer   W push / tuck   S brake   Space hold+release jump (tap = hop)   R restart   Esc pause"
+
+
+## Shows the controls reminder only while the skater waits at the start
+## (it hides as soon as you drop in, and comes back after a restart).
+func show_waiting(waiting: bool) -> void:
+	if waiting and not _hint.visible:
+		_hint.text = controls_hint(not Input.get_connected_joypads().is_empty())
+	_hint.visible = waiting
 
 
 ## Updates the timer and speed readouts.
