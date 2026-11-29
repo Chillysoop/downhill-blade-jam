@@ -214,9 +214,7 @@ feat = [
     {"id": "A table kicker", "type": "kicker", "at": P(0.25, -112), "heading": 0, "width": 10, "length": 5, "height": 1.2},
     {"id": "A spine rail", "type": "rail", "a": P(0.53, -170), "b": P(0.5, -250), "lift": 0.6},
     {"id": "B spine rail", "type": "rail", "a": P(0.02, -480), "b": P(0.04, -550), "lift": 0.6},
-    {"id": "C table kicker", "type": "kicker", "at": P(0.1, -806), "heading": 0, "width": 10, "length": 5, "height": 1.2},
-    {"id": "E table kicker", "type": "kicker", "at": P(0.45, -1522), "heading": 0, "width": 10, "length": 5, "height": 1.2},
-    {"id": "Dry Falls huck lip", "type": "kicker", "at": [zx(-0.375), FALLS_Z + 2], "heading": 0, "width": 30, "length": 2, "height": 0.12},
+    {"id": "Dry Falls huck lip", "type": "kicker", "at": [zx(-0.375), FALLS_Z + 3], "heading": 0, "width": 14, "length": 2.5, "height": 1.0, "kind": "wood"},
     # Crash hazards that punish a lazy line.
     {"id": "talus W", "type": "boulders", "at": [zx(-0.6), FALLS_Z - 22], "radius": 22, "count": 26, "seed": 33, "kind": "hazard"},
     {"id": "talus C", "type": "boulders", "at": [zx(-0.05), FALLS_Z - 22], "radius": 40, "count": 46, "seed": 34, "kind": "hazard"},
@@ -234,6 +232,63 @@ feat = [
      "offset": 0, "spacing": 80, "height": 10},
 ]
 d["features"] = feat
+
+# ---------------------------------------------------------------- signature features (v3)
+# Playtest 2026-11-28 (production/qa/playtests/playtest-2026-11-28-bot.md):
+# fewer, bigger, readable features with open tuck runouts between them, each a
+# real choice: a gap with a visible landing, a hip onto a new line, ledges and
+# rails that skip a corner, a step-up onto a bridge that cuts the bend.
+# Takeoffs are wood and rails/ledges dark, so they read without any marking.
+
+
+def axis_heading(z):
+    """Heading (degrees, 0 = -Z) of the valley axis going downhill at z."""
+    dx = curve(AXIS, z - 20) - curve(AXIS, z + 20)
+    return round(math.degrees(math.atan2(dx, 40.0)), 1)
+
+
+def gap(fid, u, z, kh=1.5, gap_m=12.0, drop=0.4, land_len=16.0, width=6.0, turn=0.0, kl=3.5):
+    h = axis_heading(z)
+    f = {"id": fid, "type": "gap", "at": P(u, z), "heading": h, "gap": gap_m,
+         "kicker": {"length": kl, "height": kh, "width": width, "kind": "wood"},
+         "landing": {"length": land_len, "drop": drop, "width": width + 3}}
+    if turn:
+        f["landing"]["heading"] = round(h + turn, 1)
+    return f
+
+
+def ledge(fid, ua, za, ub, zb, h=0.55, w=0.5):
+    return {"id": fid, "type": "ledge", "a": P(ua, za), "b": P(ub, zb), "height": h, "width": w}
+
+
+SIGNATURE = [
+    gap("Crown gap", 0.0, -88, kh=1.6, gap_m=13, land_len=16),
+    ledge("West gully ledge", -0.35, -185, -0.4, -245),
+    gap("Crown hip", -0.25, -300, kh=1.3, gap_m=10, turn=-25),
+    ledge("Bend ledge east", 0.3, -400, 0.27, -455, h=0.6),
+    ledge("Bend ledge west", -0.25, -515, -0.2, -572, h=0.6),
+    gap("Copper gap", 0.1, -788, kh=1.7, gap_m=16, land_len=18, width=7),
+    gap("Mesa hip", -0.5, -905, kh=1.4, gap_m=11, turn=-28),
+    {"id": "Hip ridge rail", "type": "rail", "a": P(-0.62, -1068), "b": P(-0.18, -1090), "lift": 0.6},
+    ledge("Snake ledge", 0.38, -1290, 0.2, -1335, h=0.5),
+    gap("Meadow table", 0.42, -1498, kh=1.1, gap_m=9, land_len=10, drop=0.3),
+    gap("Meadow hip", 0.42, -1565, kh=1.2, gap_m=10, land_len=12, drop=0.3, turn=-20),
+    gap("Finish gap", 0.0, -1785, kh=1.6, gap_m=14, land_len=18, width=8),
+]
+feat.extend(SIGNATURE)
+
+# Step-up onto the Bend bridge: three step-ups onto a long deck with grindable
+# edges that cuts straight over the rollers while the valley swings east.
+_bz0, _bz1 = -652, -735
+_ga, _gb = None, None
+STEP_RISE, STEP_N = 0.45, 3
+feat.append({"id": "Bend step-ups", "type": "stairs", "at": P(-0.12, _bz0 + STEP_N * 1.6 + 1.0),
+             "heading": axis_heading(_bz0), "count": STEP_N, "rise": STEP_RISE, "tread": 1.6, "width": 6,
+             "overlap": 2.0})
+_drop = round(curve(BASE, _bz0) - curve(BASE, _bz1) - 3.0, 1)
+feat.append({"id": "Bend bridge", "type": "deck", "a": P(-0.12, _bz0), "b": P(0.0, _bz1),
+             "lift_a": STEP_N * STEP_RISE, "drop": _drop, "width": 5, "kind": "wood",
+             "rails": [{"side": -1}, {"side": 1}], "pillar_spacing": 12})
 
 
 def lane(u_by_z, falls_u, cap=None):
@@ -279,7 +334,7 @@ d["routes"] = {
 # a line exists and makes every good line a winding one.
 import random
 
-SPACING = 26.0
+SPACING = 50.0   # v3 (playtest 2026-11-28): about a quarter of v2's sites, grouped into islands
 CLEAR_LINE = 14.0
 rng = random.Random(4242)
 
@@ -298,12 +353,30 @@ keep_clear = []  # (x, z, radius)
 for g in d["gates"]:
     for px in g.get("pads", []):
         keep_clear.append((px, g["z"] - 15, 22))
+def feature_path(f):
+    """Points along a feature's run-up, body and run-out (x, z), for keeping
+    the scatter off it and the planner's lines from hitting it."""
+    if f["type"] == "gap":
+        h = math.radians(f["heading"])
+        d = (math.sin(h), -math.cos(h))
+        a = f["at"]
+        lh = math.radians(f["landing"].get("heading", f["heading"]))
+        ld = (math.sin(lh), -math.cos(lh))
+        l0 = (a[0] + d[0] * f["gap"], a[1] + d[1] * f["gap"])
+        pts = [(a[0] + d[0] * t, a[1] + d[1] * t) for t in range(-40, int(f["gap"]) + 1, 6)]
+        pts += [(l0[0] + ld[0] * t, l0[1] + ld[1] * t) for t in range(0, int(f["landing"]["length"]) + 30, 6)]
+        return pts
+    a = f.get("at", f.get("a"))
+    b = f.get("b", a)
+    n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / 6))
+    return [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]
+
+
 for f in feat:
-    if f["type"] in ("kicker", "rail", "box", "cylinder"):
-        a = f.get("at", f.get("a"))
-        keep_clear.append((a[0], a[1], 16))
-        if "b" in f:
-            keep_clear.append((f["b"][0], f["b"][1], 16))
+    if f["type"] in ("kicker", "rail", "box", "cylinder", "gap", "ledge", "stairs", "deck"):
+        r = 10 if f["type"] in ("gap", "ledge", "deck", "stairs") else 16
+        for px, pz in feature_path(f):
+            keep_clear.append((px, pz, r))
 for lf in landforms:
     if lf["type"] == "hill" and "rock" in lf["id"]:
         keep_clear.append((lf["x"], lf["z"], lf["rx"] + 12))
@@ -348,21 +421,27 @@ for f in feat:
     if f["type"] in ("box", "cylinder"):
         r = f.get("radius", max(f.get("size", [1, 1, 1])[0], f.get("size", [1, 1, 1])[2]) * 0.6)
         obstacles.append([f["at"][0], f["at"][1], r + 0.5, {}, None])
-    elif f["type"] == "rail":
+    elif f["type"] in ("rail", "ledge", "deck"):
         for t in (0.0, 0.25, 0.5, 0.75, 1.0):
-            obstacles.append([f["a"][0] + (f["b"][0] - f["a"][0]) * t, f["a"][1] + (f["b"][1] - f["a"][1]) * t, 1.5, {}, None])
+            r = 4.0 if f["type"] == "deck" else 1.5
+            obstacles.append([f["a"][0] + (f["b"][0] - f["a"][0]) * t, f["a"][1] + (f["b"][1] - f["a"][1]) * t, r, {}, None])
+    elif f["type"] == "gap":
+        # The planner's lines go round gaps (a bot can't judge the speed window).
+        pts = feature_path(f)
+        for px, pz in pts[6:]:
+            obstacles.append([px, pz, 4.0, {}, None])
 for i, (x, z) in enumerate(sites):
     roll = rng.random()
     if roll < 0.45:
         n_tree += 1
-        feat.append({"id": "scatter tree %d" % i, "type": "trees", "at": [x, z], "radius": 3.5,
-                     "count": rng.choice([2, 3, 4]), "seed": 1000 + i})
-        obstacles.append([x, z, 4.6, feat[-1], feat])
+        feat.append({"id": "scatter tree %d" % i, "type": "trees", "at": [x, z], "radius": 6.0,
+                     "count": rng.choice([5, 6, 7, 8]), "seed": 1000 + i})
+        obstacles.append([x, z, 7.5, feat[-1], feat])
     elif roll < 0.8:
         n_boulder += 1
-        feat.append({"id": "scatter boulders %d" % i, "type": "boulders", "at": [x, z], "radius": 3.0,
-                     "count": rng.choice([2, 3, 4]), "size_min": 1.6, "size_max": 3.2, "seed": 2000 + i})
-        obstacles.append([x, z, 4.6, feat[-1], feat])
+        feat.append({"id": "scatter boulders %d" % i, "type": "boulders", "at": [x, z], "radius": 5.0,
+                     "count": rng.choice([4, 5, 6]), "size_min": 1.6, "size_max": 3.2, "seed": 2000 + i})
+        obstacles.append([x, z, 7.0, feat[-1], feat])
     else:
         n_tor += 1
         landforms.append({"id": "scatter rock %d" % i, "type": "hill", "x": x, "z": z,

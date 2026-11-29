@@ -1,0 +1,3 @@
+Reviewed-Content-Hash: tools/levels/gen_copperline.py 67720057f24212331f23a68bd30c210f3204b4c3
+Reviewed-Content-Hash: assets/data/course_copperline_mountain.json e2d03e9ea17c2599cdfadd3d443fd2f33977114e
+Reviewed-Content-Hash: src/levels/course/course_kit.gd 273c2153a848f19bd97162fa67c3b354f855b402

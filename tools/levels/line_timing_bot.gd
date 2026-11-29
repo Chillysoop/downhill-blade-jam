@@ -11,6 +11,7 @@ extends SceneTree
 ##   PT_START=x,z  PT_DIR=dx,dz PT_V=<m/s>  (launch: start spot, direction, speed)
 ##   PT_INPUT=forward|none      (launch: hold forward or coast)
 ##   PT_QUIT=<s>                quit after s seconds of run
+##   PT_SHOT_AT=<s>[,<s>...]    (launch) save a screenshot to PT_SHOTDIR at these run times
 ##   PT_NAME=<label>
 
 var main: Node
@@ -71,6 +72,18 @@ func _tour_tick() -> void:
 			_tour_place()
 
 
+func _launch_shot() -> void:
+	var at: PackedStringArray = _env("PT_SHOT_AT", "").split(",", false)
+	if shot_i >= at.size() or t < float(at[shot_i]):
+		return
+	var path := "%s/%s-%02d.png" % [OS.get_environment("PT_SHOTDIR"), _env("PT_NAME", "shot"), shot_i]
+	shot_i += 1
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(path)
+	var sp: Vector3 = skater.global_position
+	print("SHOT %s at (%.0f,%.0f,%.0f) %.0f km/h" % [path, sp.x, sp.y, sp.z, skater.get_speed() * 3.6])
+
+
 func _initialize() -> void:
 	mode = OS.get_environment("PT_MODE")
 	lat_g = float(_env("PT_LAT_G", "0.75"))
@@ -126,6 +139,7 @@ func _setup() -> void:
 		skater.waiting_for_start = false
 		skater.heading = dir
 		skater.velocity = dir * float(_env("PT_V", "10"))
+		main.get("camera").snap()
 		var fwd := 1.0 if _env("PT_INPUT", "forward") == "forward" else 0.0
 		var popz: float = float(_env("PT_POPZ", "99999"))
 		skater.input_override = func() -> Dictionary:
@@ -221,6 +235,7 @@ func _tick() -> void:
 	ticks += 1
 	if mode == "launch":
 		t += dt
+		_launch_shot()
 	else:
 		t = main.get("run_time")
 	var v: float = skater.get_speed() * 3.6

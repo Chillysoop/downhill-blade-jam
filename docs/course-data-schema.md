@@ -86,7 +86,9 @@ Facing: `heading` (degrees, 0 = straight down −Z, + turns toward +X) or
 | `deck` | `a`, `b`, `lift_a`, `drop`, `width`, `rails` (`[{side}]`), `pillar_spacing` | Elevated trestle on pillars |
 | `box` | `at`, facing, `size` (across, height, along), `lift`, `kind`, `collide` | Buildings, roofs, arches |
 | `cylinder` | `at`, `radius`, `top_radius` (cone), `height`, `lift`, `kind`, `collide` | Spires, masts |
-| `rail` | `a`, `b`, `lift`, `kind` | Grind rail on posts (geometry until grinding exists) |
+| `rail` | `a`, `b`, `lift`, `kind` | Grind rail on posts; the skater locks onto its top (story-002) |
+| `gap` | `at` (lip), facing, `kicker` {`length`, `height`, `width`, `kind`}, `gap`, `landing` {`heading`, `offset`, `length`, `drop`, `width`, `kind`} | Takeoff + table + visible landing (`table: false` for an open gap). A landing `heading` different from the takeoff's makes a hip. Short lands flat on the table (or hits the face of an open gap), long lands past the foot |
+| `ledge` | `a`, `b`, `height`, `width`, `kind` | Grindable block; width ≤ 1 m grinds down the middle, wider along both top edges |
 | `boulders` | `at`, `radius`, `count`, `size_min`, `size_max`, `seed`, `kind` | Crash rocks |
 | `trees` | `at`, `radius`, `count`, `seed` **or** `margin: {z_from, z_to, u_from, u_to, spacing}` | Trees are crash obstacles |
 | `markers` | `points`, `kind` (strand colour), `shape` (`round`, `square`, `pennant`), `offset`, `spacing` | Strand poles; visual only. **Not used**: lines are unmarked (design/levels/copperline-mountain.md §3.2) |

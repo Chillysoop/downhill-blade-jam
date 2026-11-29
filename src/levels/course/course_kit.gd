@@ -13,7 +13,7 @@ var _city: CityKit
 ## Colours by material kind. Shared colour language (§2.12): yellow = skip
 ## takeoff, red = hazard, green/white = checkpoint.
 var colors: Dictionary = {
-	"concrete": Color(0.74, 0.72, 0.69), "ledge": Color(0.78, 0.77, 0.74),
+	"concrete": Color(0.74, 0.72, 0.69), "ledge": Color(0.52, 0.52, 0.55),
 	"skip": Color(0.98, 0.82, 0.18), "hazard": Color(0.85, 0.22, 0.18),
 	"boulder": Color(0.42, 0.36, 0.35), "rock": Color(0.36, 0.36, 0.39),
 	"rail": Color(0.2, 0.22, 0.26), "wood": Color(0.45, 0.32, 0.22),
@@ -51,6 +51,10 @@ func place(f: Dictionary) -> void:
 				f.get("kind", "rock"), bool(f.get("collide", true)), float(f.get("top_radius", -1.0)))
 		"rail":
 			rail(_v2(f["a"]), _v2(f["b"]), float(f.get("lift", 0.6)), f.get("kind", "rail"))
+		"gap":
+			gap(f)
+		"ledge":
+			ledge(f)
 		"boulders":
 			boulders(f)
 		"trees":
@@ -158,7 +162,10 @@ func deck(f: Dictionary) -> void:
 		var side: float = float(edge["side"])
 		var dir: Vector2 = (b - a).normalized()
 		var off: Vector2 = Vector2(-dir.y, dir.x) * side * (width * 0.5 - 0.2)
-		_rail_between(Vector3(a.x + off.x, ya + 0.6, a.y + off.y), Vector3(b.x + off.x, yb + 0.6, b.y + off.y), "rail")
+		var ra := Vector3(a.x + off.x, ya + 0.6, a.y + off.y)
+		var rb := Vector3(b.x + off.x, yb + 0.6, b.y + off.y)
+		_rail_between(ra, rb, "rail")
+		add_child(GrindRail.make(ra + Vector3.UP * 0.07, rb + Vector3.UP * 0.07, "rail"))
 
 
 ## A box resting on the ground at [param p], facing [param d], size
@@ -217,6 +224,71 @@ func _rail_between(ta: Vector3, tb: Vector3, kind: String) -> void:
 	var right: Vector3 = fwd.cross(Vector3.UP).normalized()
 	var up: Vector3 = right.cross(fwd)
 	_static_box((ta + tb) * 0.5, Basis(right, up, -fwd), Vector3(0.14, 0.14, ta.distance_to(tb)), kind, true)
+
+
+## A gap: a takeoff kicker whose lip is at [code]at[/code], an open gap, and a
+## landing ramp you can see from the run-up. Keys: facing, [code]kicker[/code]
+## {length, height, width, kind}, [code]gap[/code] (m, lip to the landing's
+## knuckle), [code]landing[/code] {heading (default the takeoff's; a different
+## one makes a hip), offset (m sideways), length, drop (knuckle below the lip),
+## width, kind}. Come up short and you hit the landing's face; overshoot and
+## you land past its foot. The speed window between is the skill. By default
+## the gap is a tabletop (short lands flat on the table); [code]table: false[/code]
+## makes it an open gap.
+func gap(f: Dictionary) -> void:
+	var p: Vector2 = _v2(f["at"])
+	var d: Vector2 = _heading(f, p)
+	var k: Dictionary = f.get("kicker", {})
+	var kl: float = float(k.get("length", 3.0))
+	var kh: float = float(k.get("height", 1.4))
+	var kw: float = float(k.get("width", 5.0))
+	var kb: StaticBody3D = ramp(p - d * kl, p, -0.15, kh, kw, -1.0, k.get("kind", "wood"))
+	if kb:
+		kb.set_meta(&"crash_name", "the side of a kicker")
+	var lip_y: float = terrain.height_at(p.x, p.y) + kh
+	var l: Dictionary = f.get("landing", {})
+	var ld: Vector2 = d
+	if l.has("heading"):
+		var a: float = deg_to_rad(float(l["heading"]))
+		ld = Vector2(sin(a), -cos(a))
+	var side := Vector2(-d.y, d.x)
+	var l0: Vector2 = p + d * float(f.get("gap", 8.0)) + side * float(l.get("offset", 0.0))
+	var l1: Vector2 = l0 + ld * float(l.get("length", 12.0))
+	var top_y: float = lip_y - float(l.get("drop", 0.5))
+	var foot_y: float = terrain.height_at(l1.x, l1.y)
+	var low: float = minf(minf(terrain.height_at(l0.x, l0.y), foot_y), top_y)
+	var lb: StaticBody3D = ramp(l0, l1, top_y, foot_y, float(l.get("width", kw + 2.0)), top_y - low + 2.0,
+		l.get("kind", "concrete"), "abs")
+	if lb:
+		lb.set_meta(&"crash_name", "the landing (too short)")
+	if bool(f.get("table", true)):
+		# Tabletop: a deck at the knuckle's height fills the gap, so coming up
+		# short lands flat on it (slow, but you ride away) instead of slamming
+		# into the landing's face. "table": false leaves a real open gap.
+		var tb: StaticBody3D = ramp(p, l0, top_y, top_y, minf(kw, float(l.get("width", kw + 2.0))),
+			top_y - low + 2.0, "concrete", "abs")
+		if tb:
+			tb.set_meta(&"crash_name", "the side of a table")
+
+
+## A grindable ledge (a low concrete block, a planter edge, a curb) from a to b,
+## [code]height[/code] above the ground. Narrow ledges (width up to 1 m) grind
+## down the middle; wider ones grind along both top edges.
+func ledge(f: Dictionary) -> void:
+	var a: Vector2 = _v2(f["a"])
+	var b: Vector2 = _v2(f["b"])
+	var h: float = float(f.get("height", 0.5))
+	var w: float = float(f.get("width", 0.5))
+	ramp(a, b, h, h, w, h + 1.0, f.get("kind", "ledge"))
+	var ta: Vector3 = ground(a, h)
+	var tb: Vector3 = ground(b, h)
+	if w <= 1.0:
+		add_child(GrindRail.make(ta, tb, "ledge"))
+		return
+	var dir: Vector3 = (tb - ta).normalized()
+	var off: Vector3 = dir.cross(Vector3.UP).normalized() * (w * 0.5 - 0.05)
+	add_child(GrindRail.make(ta + off, tb + off, "ledge"))
+	add_child(GrindRail.make(ta - off, tb - off, "ledge"))
 
 
 ## A field of crash boulders scattered in a circle (seeded, so the same every run).
