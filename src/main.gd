@@ -34,6 +34,8 @@ var _finish_menu_timer: float = -1.0
 var _finish_prev_best: float = 0.0
 var _finish_pb: bool = false
 var _finish_prev_splits: Array[float] = []
+var _finish_run_path := PackedVector2Array()
+var _finish_best_path := PackedVector2Array()
 ## The best-run ghost (design/quick-specs/best-run-ghost-2026-11-04.md).
 var ghost: GhostRider
 var _recording: GhostTrack
@@ -224,6 +226,11 @@ func _on_finish(body: Node3D) -> void:
 	skater.auto_brake = true
 	_finish_prev_best = best_time
 	_finish_prev_splits = _best_splits.duplicate()
+	# Line trace for the finish screen: this run against the best ghost so far.
+	_recording.record(run_time, skater.global_position, skater.visual_rotation(), skater.visual_pose())
+	_finish_run_path = _recording.path_2d()
+	var best_ghost: GhostTrack = _pending_ghost if _pending_ghost else (ghost.track if ghost else null)
+	_finish_best_path = best_ghost.path_2d() if best_ghost and best_ghost.finish_time > 0.0 else PackedVector2Array()
 	var pb: bool = records.submit(course_id, run_time, _splits)
 	_finish_pb = pb
 	if pb:
@@ -237,7 +244,8 @@ func _on_finish(body: Node3D) -> void:
 
 
 func _show_finish_menu() -> void:
-	menu.show_finish(course_name, run_time, _finish_pb, _finish_prev_best, _splits, _finish_prev_splits, _split_names)
+	menu.show_finish(course_name, run_time, _finish_pb, _finish_prev_best, _splits, _finish_prev_splits, _split_names,
+		_finish_run_path, _finish_best_path)
 
 
 ## Opens the pause menu mid-run (not at the finish, which has its own screen).

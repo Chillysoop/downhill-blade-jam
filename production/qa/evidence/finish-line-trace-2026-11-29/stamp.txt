@@ -1,0 +1,4 @@
+Reviewed-Content-Hash: src/ui/run_trace.gd bd16ca9b4073c6248b4952a841d05f0b1d38a427
+Reviewed-Content-Hash: src/ui/run_menu.gd 045316b0a49da849172bf92c1926018453d00d59
+Reviewed-Content-Hash: src/main.gd db0655bd15fc57c8eae54ee1ccc42e7ddfb62035
+Reviewed-Content-Hash: src/core/ghost_track.gd a69a5177de3a71d40ebbb4a3a1581b8d5359de41

@@ -64,9 +64,13 @@ func is_open() -> bool:
 ## Results panel after crossing the finish. [param pb] is whether this run set
 ## a new best; [param prev_best] is the best time before it (0 = none); the
 ## split arrays are seconds since the start.
+## [param run_path] and [param best_path] are top-down (x, z) traces of this
+## run and the best run before it, drawn as a line map (empty = not drawn).
 func show_finish(course_name: String, time_s: float, pb: bool, prev_best: float, splits: Array[float],
-		prev_best_splits: Array[float], split_names: Array[String]) -> void:
-	_last_finish = show_finish.bind(course_name, time_s, pb, prev_best, splits, prev_best_splits, split_names)
+		prev_best_splits: Array[float], split_names: Array[String],
+		run_path := PackedVector2Array(), best_path := PackedVector2Array()) -> void:
+	_last_finish = show_finish.bind(course_name, time_s, pb, prev_best, splits, prev_best_splits, split_names,
+		run_path, best_path)
 	_clear()
 	_add_label(course_name.to_upper(), 20, Color(1, 1, 1, 0.6))
 	_add_label("NEW BEST!" if pb else "FINISH", 40, GOOD if pb else ACCENT)
@@ -86,6 +90,12 @@ func show_finish(course_name: String, time_s: float, pb: bool, prev_best: float,
 			line += "   (%s)" % Hud.format_delta(sd)
 			col = GOOD if sd < 0.0 else BAD
 		_add_label(line, 18, col)
+	if run_path.size() >= 2:
+		var trace := RunTrace.new()
+		trace.run_path = run_path
+		trace.best_path = best_path
+		trace.custom_minimum_size = Vector2(540, 120)
+		_box.add_child(trace)
 	_add_spacer()
 	var first := _add_button("Ride again   [R]", restart_requested.emit)
 	_add_button("Choose map", _open_maps_from.bind(Screen.FINISH))

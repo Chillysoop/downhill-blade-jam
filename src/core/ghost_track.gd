@@ -132,3 +132,18 @@ func save_file(path: String) -> void:
 		push_warning("Could not save ghost to %s (error %d)" % [path, FileAccess.get_open_error()])
 		return
 	f.store_var(to_dict())
+
+
+## The recorded route seen from above: (x, z) of every [param every]-th
+## sample, for the finish screen's line trace.
+func path_2d(every: int = 3) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var st: int = stride()
+	var n: int = size()
+	var i: int = 0
+	while i < n:
+		out.append(Vector2(data[i * st], data[i * st + 2]))
+		i += maxi(every, 1)
+	if n > 0 and (n - 1) % maxi(every, 1) != 0:
+		out.append(Vector2(data[(n - 1) * st], data[(n - 1) * st + 2]))
+	return out
