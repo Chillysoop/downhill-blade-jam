@@ -33,7 +33,7 @@
 
 ### 3.1 Grid
 
-- **Downhill streets** (X): Quarry St −250, Vesper St −125, Hillcrest Ave 0, Juniper St 125, Tidewater St 250. These are the column lines; since the hold-forward pass (§10c) each block of street sits 16 m left or right of its line, alternating, so the streets jog at every cross street.
+- **Downhill streets** (X): Quarry St −250, Vesper St −125, Hillcrest Ave 0, Juniper St 125, Tidewater St 250. These are the column lines; since the hold-forward pass (§10c) blocks sit 0 or 16 m left or right of the line, and since the 2026-11-29 rebuild (§10d) the streets jog at about half the cross streets.
 - **Cross streets** (Z): Crest Way −40, Alta St −150, Sacra St −260, Pine Terrace −370, Larch St −480, Fogline St −590, Wharf Hill St −700, Lower Court −810, Shore St −920; then the **Bayfront** promenade at −1000 (26 m wide) and the **seawall** at −1013.
 - Streets are 12 m curb to curb with 3.5 m raised sidewalks (0.15 m curbs); building line 9.5 m from the centre line.
 - **Start:** Summit Park plaza (0, 26, y 9). The drop-in runs down Hillcrest Ave to Crest Way at about 18%.
@@ -89,6 +89,8 @@ Every street runs through. Where a section is hard there is always a slower way 
 Nothing marks a line: no yellow paint, no arrows, no route poles. Only normal road paint exists (centre lines, crosswalks, cable car tracks). Takeoffs look like what they are: a crowned road, a driveway ramp, a stair edge, the pier's end.
 
 ### 4.1 The House Jump (signature skip)
+
+> **Rebuilt 2026-11-29 (§10d).** The numbers below are the original greybox. Now: driveway 1.3 m over 4 m, house walls to y −54.5 with a pitched roof (ridge −53), lower Hillcrest from z −397. No ollie needed: 38-49 mph off the terrace clears onto the 30% street; slower lands on the roof's back slope and rolls off without a bail; 54 mph and up over-shoots the steep part and bails.
 
 - Hillcrest Ave comes down Sacra → Pine Terrace at 19% into the level terrace (y −50).
 - Straight ahead across the terrace is a **driveway ramp** (plain concrete, 5 m wide, 0.8 m over 4 m) into a house that sits below the terrace: its roof is at y −51, 1 m under the road.
@@ -199,6 +201,28 @@ Conner: *"i can just hold forward and finish. that is antithetical to the game. 
 | Steering bot, Juniper all the way (`--route=juniper`) | Finishes 3:02.63 |
 
 The steering bot slows to 24 km/h before every jog and can't carve or drift, so a good player should be well under these times. The House Jump line is 36 s faster than Juniper, so the skip pays off.
+
+## 10d. Rebuild after the 2026-11-28 playtest (2026-11-29, current build)
+
+Source: `production/qa/playtests/playtest-2026-11-28-bot.md` (forced jogs every block, crowds on the apexes, the House Jump needing a charged ollie nobody is taught, no rails or ledges). Quick spec: `design/quick-specs/hillcrest-rebuild-2026-11-29.md`.
+
+- **Jogs on about half the cross streets** (`JOG_TABLE`). Two-block straight runs exist to tuck; the drop-in still T-junctions at Crest Way; Hillcrest runs straight Sacra → Larch for the House Jump.
+- **Street works** only where the next cross street runs straight, and not above the Bayfront.
+- **House Jump rebuilt** (see the note in §4.1).
+- **Alta gap**: a small tabletop gap (1.1 m plank kicker, 7 m table) on the left half of Hillcrest's Alta block. 27-40 mph clears with 1.4-1.8 s of air; slower lands on the table.
+- **Grindable**: two Steps handrails (between the stairs and the runway, and along the far edge) and six sidewalk planter ledges on straight blocks.
+- **Crowds** wait 6 m back from the corners on the building side; crosswalk walkers on 25% of mouths (was 45%).
+
+**Measured** (line-timing bot, crowds and traffic off; the §10c times came from a bot capped near 15 mph, playtest bug B5):
+
+| Line | Build 24c40db | Now |
+|---|---|---|
+| House Jump line | 1:31 | 1:17.0 |
+| Juniper | 1:44 | 1:32.6 |
+| Hillcrest (round the house) | 2:02 | 1:41.0 |
+| Quarry | 2:21 | 1:56.4 |
+
+**Hold-forward sweep** (44 starts): the summit start hits the building across Crest Way at 7.3 s. 43 of 44 crash within 22 s. The start on the last block above the Bayfront rides into the finish (16.6 s): that block is the run-out to the pier. Log: `production/qa/evidence/hillcrest-rebuild-2026-11-29/hold-forward-sweep.txt`.
 
 ## 11. Playtest notes (test bot, greybox v1)
 
