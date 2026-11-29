@@ -52,11 +52,11 @@ func test_lands_a_drop_backwards() -> void:
 	sk.heading = Vector3.BACK
 	sk.velocity = Vector3(0, 0, -8)
 	sk.state = Skater.State.AIR
-	var bailed: bool = false
-	sk.crashed.connect(func(_r: String) -> void: bailed = true)
+	var crashes: Array = []   # lambdas capture locals by value; append to share
+	sk.crashed.connect(func(r: String) -> void: crashes.append(r))
 	for i: int in 90:
 		await physics_frame
-	check(not bailed, "a backwards landing does not bail")
+	check(crashes.is_empty(), "a backwards landing does not bail %s" % str(crashes))
 	check(sk.state == Skater.State.GROUNDED, "rolling after the landing")
 	check(sk.fakie, "rolling away fakie")
 	check(sk.get_speed() > 5.0, "keeps rolling (%.1f m/s)" % sk.get_speed())

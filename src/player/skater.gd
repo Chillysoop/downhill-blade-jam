@@ -15,7 +15,7 @@ signal respawned
 ## Emitted on a clean landing after real airtime.
 signal landed(air_time: float)
 
-enum State { GROUNDED, AIR, CRASHED }
+enum State { GROUNDED, AIR, CRASHED, GRIND }
 
 ## Movement tuning data.
 @export var tuning: SkaterTuning
@@ -62,6 +62,14 @@ var turning_around: bool = false
 var jump_charge: float = 0.0
 var air_time: float = 0.0
 var crash_reason: String = ""
+## Balance while grinding: 0 centred, +/-1 falling off to the right/left.
+var grind_balance: float = 0.0
+## The rail being ground, or null.
+var grind_rail: GrindRail
+
+var _grind_dir: Vector3 = Vector3.FORWARD
+var _grind_speed: float = 0.0
+var _recatch_timer: float = 0.0
 
 var _charging: bool = false
 var _since_ground: float = 0.0
@@ -145,6 +153,9 @@ func respawn() -> void:
 	auto_brake = false
 	waiting_for_start = true
 	crash_reason = ""
+	grind_rail = null
+	grind_balance = 0.0
+	_recatch_timer = 0.0
 	_visual.rotation = Vector3.ZERO
 	respawned.emit()
 
@@ -183,6 +194,14 @@ func _physics_process(dt: float) -> void:
 	floor_snap_length = 0.0 if _snap_block > 0.0 else _base_snap
 
 	_update_jump(inp, dt)
+	_recatch_timer = maxf(_recatch_timer - dt, 0.0)
+	if state == State.AIR and _recatch_timer <= 0.0:
+		_try_grind_catch(dt)
+	if state == State.GRIND:
+		_grind_step(dt, inp)
+		if state != State.CRASHED:
+			_update_visual(dt, inp)
+		return
 	if state == State.GROUNDED:
 		_ground_step(dt, inp)
 	else:
@@ -217,7 +236,7 @@ func _read_input() -> Dictionary:
 
 func _update_jump(inp: Dictionary, dt: float) -> void:
 	var held: bool = inp["jump"]
-	var can_pop: bool = state == State.GROUNDED or _since_ground < tuning.coyote_time
+	var can_pop: bool = state == State.GROUNDED or state == State.GRIND or _since_ground < tuning.coyote_time
 	if held:
 		_charging = true
 		jump_charge = minf(jump_charge + dt / tuning.charge_time, 1.0)
@@ -235,6 +254,12 @@ func _update_jump(inp: Dictionary, dt: float) -> void:
 
 
 func _pop(n: Vector3, charge: float) -> void:
+	if state == State.GRIND:
+		# Jumping off a rail: pop straight up, and hop off to the side you steer.
+		n = Vector3.UP
+		var side: Vector3 = _grind_dir.cross(Vector3.UP).normalized()
+		velocity += side * _last_steer * tuning.grind_exit_side_speed
+		_leave_rail()
 	# Pop along a blend of the surface normal and straight up so jumps on
 	# steep slopes still feel like they go up.
 	var pop_dir: Vector3 = (n + Vector3.UP).normalized()
@@ -471,6 +496,76 @@ func _after_move(pre_vel: Vector3, dt: float) -> void:
 		_since_ground += dt
 
 
+## Locks onto a rail if the skates are coming down onto one this step.
+func _try_grind_catch(dt: float) -> void:
+	var feet: Vector3 = global_position
+	for node: Node in get_tree().get_nodes_in_group(GrindRail.GROUP):
+		var r: GrindRail = node as GrindRail
+		if r == null or r.distance_to(feet) > 3.0:
+			continue
+		var c: Dictionary = SkateMath.grind_catch(tuning, feet, velocity, r.a, r.b, dt)
+		if not c["ok"]:
+			continue
+		var travel: Vector3 = ((r.b - r.a) * float(c["dir"])).normalized()
+		grind_rail = r
+		_grind_dir = travel
+		_grind_speed = SkateMath.grind_entry_speed(velocity, travel)
+		grind_balance = SkateMath.grind_start_balance(tuning, float(c["offset"]))
+		state = State.GRIND
+		air_time = 0.0
+		_air_spin = 0.0
+		_takeoff_spin = 0.0
+		fakie = false
+		heading = Vector3(travel.x, 0.0, travel.z).normalized()
+		global_position = r.a + (r.b - r.a) * float(c["s"])
+		velocity = travel * _grind_speed
+		landed.emit(0.0)
+		return
+
+
+## One step on a rail: slide along it, balance, and leave at its end.
+func _grind_step(dt: float, inp: Dictionary) -> void:
+	var r: GrindRail = grind_rail
+	if r == null or not is_instance_valid(r):
+		_leave_rail()
+		return
+	tucking = false
+	striding = false
+	sliding = false
+	t_stopping = false
+	lean = 0.0
+	_turn_rate = 0.0
+	tuck_amount = SkateMath.step_tuck(tuning, tuck_amount, false, dt)
+	_grind_speed = SkateMath.grind_speed_step(tuning, _grind_speed, _grind_dir, dt)
+	grind_balance = SkateMath.grind_balance_step(tuning, grind_balance, float(inp["steer"]), dt)
+	if absf(grind_balance) >= 1.0:
+		velocity = _grind_dir * _grind_speed + _grind_dir.cross(Vector3.UP).normalized() * signf(grind_balance) * 2.0
+		_leave_rail()
+		_crash("Lost balance on the %s" % r.kind)
+		return
+	var ab: Vector3 = r.b - r.a
+	var p: Vector3 = global_position + _grind_dir * _grind_speed * dt
+	var s: float = (p - r.a).dot(ab) / maxf(ab.length_squared(), 0.0001)
+	velocity = _grind_dir * _grind_speed
+	if s <= 0.0 or s >= 1.0 or _grind_speed < 0.3:
+		# Off the end (or stalled): fly on with the rail's speed.
+		global_position = p
+		_leave_rail()
+		return
+	global_position = r.a + ab * s
+
+
+func _leave_rail() -> void:
+	grind_rail = null
+	grind_balance = 0.0
+	state = State.AIR
+	air_time = 0.0
+	_since_ground = 0.0
+	_last_ground_normal = Vector3.UP
+	_recatch_timer = tuning.grind_recatch_delay
+	_snap_block = 0.1
+
+
 ## Makes the skater bail for an outside reason (a car, a pedestrian, the
 ## bay), with the usual respawn. Ignored while already crashed.
 func bail(reason: String) -> void:
@@ -509,6 +604,9 @@ func _update_visual(dt: float, _inp: Dictionary) -> void:
 	if fwd.length() < 0.01:
 		return
 	var target := Basis.looking_at(fwd.normalized(), up)
+	if state == State.GRIND:
+		# Soul grind: skates across the rail, body side-on, leaning with the balance.
+		target = target * Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -grind_balance * 0.45)
 	# Lean into the carve by the angle the turn really needs: atan(lateral g).
 	var a_lat: float = velocity.length() * _turn_rate * (-1.0 if fakie else 1.0)
 	var body_lean: float = atan(a_lat / tuning.gravity) if state == State.GROUNDED else lean
@@ -526,6 +624,8 @@ func _update_visual(dt: float, _inp: Dictionary) -> void:
 	# stomped landing.
 	_stomp = move_toward(_stomp, 0.0, 2.5 * dt)
 	var crouch: float = maxf(maxf(jump_charge * 0.35, 0.3 * tuck_amount), _stomp * 0.4)
+	if state == State.GRIND:
+		crouch = maxf(crouch, 0.2)
 	crouch = maxf(crouch, 0.15 * _slide_vis)
 	_body_pivot.scale.y = lerpf(_body_pivot.scale.y, 1.0 - crouch, 1.0 - exp(-12.0 * dt))
 	var pitch: float = -0.5 * tuck_amount if tuck_amount > 0.05 else (-0.25 if striding else (0.2 if t_stopping and sliding else (-0.15 if t_stopping else 0.0)))

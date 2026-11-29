@@ -15,7 +15,7 @@
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 001 | Skater controller | Integration | Ready | N/A (minimal — no ADRs) |
-| 002 | Grinding on rails and ledges | Logic | Ready | N/A (minimal — no ADRs) |
+| 002 | Grinding on rails and ledges | Logic | In Review | N/A (minimal — no ADRs) |
 | 003 | Fair crash rules | Logic | Ready | N/A (minimal — no ADRs) |
 | 004 | Open course with routes and skips | Integration | Ready | N/A (minimal — no ADRs) |
 | 005 | Run timer, splits, ghost and restart | Integration | Ready | N/A (minimal — no ADRs) |

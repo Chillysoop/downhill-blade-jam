@@ -1,0 +1,7 @@
+Reviewed-Content-Hash: src/player/skater.gd 70f02f0397fda64498a4a994cee259a1ebaae942
+Reviewed-Content-Hash: src/player/skate_math.gd 40c67529a8993dfdbb8fd734dc787da321df80f4
+Reviewed-Content-Hash: src/player/skater_tuning.gd 04925049e3fc0207261a0b1c037d5313f180c5f4
+Reviewed-Content-Hash: src/levels/course/grind_rail.gd 4435a031053c9ffd0212ad6760bf6bb2b3c9ae51
+Reviewed-Content-Hash: src/levels/course/course_kit.gd 499319cec597d2303bc0aa5307de80adaa7159c7
+Reviewed-Content-Hash: src/ui/carve_meter.gd cd34fd31653e767bf6c0851dfe381f666f110945
+Reviewed-Content-Hash: src/player/skate_audio.gd c22f87720369f8ac9ab595bb24af55e9344d8f59

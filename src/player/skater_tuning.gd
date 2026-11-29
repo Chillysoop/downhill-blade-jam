@@ -169,6 +169,37 @@ extends Resource
 ## stomp. About a 0.8 m drop to flat.
 @export var landing_soft_impact: float = 4.0
 
+@export_group("Grinding")
+## How far (m) sideways from a rail your skates can be and still lock on as
+## you come down onto it. Generous, as auto lock-on should feel (brief: "jump
+## onto a rail and you lock on automatically").
+@export var grind_catch_radius: float = 0.75
+## Lock-on window above the rail top (m): feet this far above it this physics
+## step and at or below it next step catch.
+@export var grind_catch_above: float = 0.5
+## Lock-on window below the rail top (m), for a skater already dropping past it.
+@export var grind_catch_below: float = 0.3
+## Most a skater's travel (degrees, seen from above) can be off the rail's line
+## and still lock on. Further across, you just fly over or hit it.
+@export var grind_max_angle_deg: float = 55.0
+## Rail friction (m/s²) slowing a grind: a waxed soul plate sliding on steel,
+## about 0.06 g (a flat 30 m rail at 27 mph keeps about 22 mph). Gravity along
+## a sloped rail still speeds you up.
+@export var grind_friction: float = 0.6
+## How fast an off-centre balance grows (1/s): balancing on a rail is unstable,
+## so a small lean grows unless you steer against it.
+@export var grind_balance_instability: float = 1.4
+## How fast full steer moves the balance back (balance units per second).
+@export var grind_balance_control: float = 2.6
+## Balance (0 = centred, 1 = falling off) you start with, before the lock-on
+## offset adds to it. A game choice so every grind needs a little attention.
+@export var grind_balance_start: float = 0.08
+## Sideways speed (m/s) added when you jump off a rail while steering, so a
+## pop plus steer hops you off to that side.
+@export var grind_exit_side_speed: float = 2.5
+## Seconds after leaving a rail before you can lock onto one again.
+@export var grind_recatch_delay: float = 0.3
+
 @export_group("Crashing")
 ## Landing with the skates this far (degrees) off the travel direction is a bail.
 @export var crash_land_angle_deg: float = 60.0

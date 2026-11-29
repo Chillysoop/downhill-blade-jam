@@ -44,7 +44,12 @@ static func radius_text(r: float) -> String:
 
 
 func _draw() -> void:
-	if skater == null or skater.tuning == null or skater.state != Skater.State.GROUNDED:
+	if skater == null or skater.tuning == null:
+		return
+	if skater.state == Skater.State.GRIND:
+		_draw_balance()
+		return
+	if skater.state != Skater.State.GROUNDED:
 		return
 	var t: SkaterTuning = skater.tuning
 	var speed: float = skater.get_speed()
@@ -77,3 +82,27 @@ func _draw() -> void:
 	# A solid dark outline keeps the numbers readable over pale concrete.
 	draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0, 0, 0, 0.85))
 	draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, opacity + 0.3))
+
+
+## While grinding the dial becomes a balance meter: the needle is your
+## balance, the red ends are where you fall off. Steer against the needle.
+func _draw_balance() -> void:
+	var c := Vector2(size.x * 0.5, size.y)
+	var r: float = dial_radius
+	draw_arc(c, r, PI, TAU, 48, Color(0.1, 0.1, 0.12, 0.5 * opacity / 0.55), 10.0, true)
+	var wash := Color(1.0, 0.3, 0.25, 0.6 * opacity / 0.55)
+	draw_arc(c, r, PI * 1.5 + PI * 0.5 * 0.75, TAU, 12, wash, 10.0, true)
+	draw_arc(c, r, PI, PI * 1.5 - PI * 0.5 * 0.75, 12, wash, 10.0, true)
+	var k: float = clampf(skater.grind_balance, -1.0, 1.0)
+	var ang: float = PI * 1.5 + k * PI * 0.5
+	var tip: Vector2 = c + Vector2(cos(ang), sin(ang)) * (r + 8.0)
+	var base: Vector2 = c + Vector2(cos(ang), sin(ang)) * (r - 18.0)
+	var hot: bool = absf(k) > 0.75
+	draw_line(base, tip, Color(0, 0, 0, 0.7), 7.0, true)
+	draw_line(base, tip, Color(1.0, 0.45, 0.35) if hot else Color(1, 1, 1), 4.0, true)
+	var text: String = "GRIND  balance"
+	var fs: int = 18
+	var w: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
+	var at: Vector2 = c + Vector2(-w * 0.5, -r * 0.3)
+	draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0, 0, 0, 0.85))
+	draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.95))

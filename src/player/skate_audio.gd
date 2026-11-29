@@ -56,7 +56,8 @@ func _process(dt: float) -> void:
 	var edge: float = edge_level(skater.grip_usage) if grounded else 0.0
 	var target_hum: float = clampf(speed / hum_full_speed, 0.0, 1.0) * (1.0 if grounded else 0.0)
 	var target_screech: float = edge * clampf(speed / 8.0, 0.0, 1.0)
-	var target_scrape: float = (1.0 if skater.t_stopping else 0.0) * clampf(speed / 6.0, 0.2, 1.0)
+	var grinding: bool = skater.state == Skater.State.GRIND
+	var target_scrape: float = (1.0 if skater.t_stopping or grinding else 0.0) * clampf(speed / 6.0, 0.2, 1.0)
 	var k: float = 1.0 - exp(-12.0 * dt)
 	_hum = lerpf(_hum, target_hum, k)
 	_screech = lerpf(_screech, target_screech, k)

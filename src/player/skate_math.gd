@@ -296,3 +296,71 @@ static func obstacle_crash_reason(collider: Object, speed_ms: float) -> String:
 	elif collider is Node and String((collider as Node).name).begins_with("Ground_"):
 		what = "a steep bank"
 	return "Hit %s at %d mph" % [what, roundi(speed_ms * 2.2369)]
+
+
+## Rail lock-on test. [param feet] is where the skates are, [param vel] the
+## velocity, [param a] and [param b] the rail top's ends, [param dt] the step.
+## Returns {"ok": bool, "s": 0..1 along a->b, "dir": +1 (toward b) or -1,
+## "offset": signed sideways distance (m, + = right of travel)}.
+static func grind_catch(t: SkaterTuning, feet: Vector3, vel: Vector3, a: Vector3, b: Vector3, dt: float) -> Dictionary:
+	var no := {"ok": false, "s": 0.0, "dir": 1.0, "offset": 0.0}
+	var ab: Vector3 = b - a
+	var len2: float = ab.length_squared()
+	if len2 < 0.01:
+		return no
+	var s: float = clampf((feet - a).dot(ab) / len2, 0.0, 1.0)
+	var on: Vector3 = a + ab * s
+	if s <= 0.0 or s >= 1.0:
+		return no
+	var flat_off := Vector3(feet.x - on.x, 0.0, feet.z - on.z)
+	if flat_off.length() > t.grind_catch_radius:
+		return no
+	var rel_y: float = feet.y - on.y
+	var next_rel_y: float = rel_y + vel.y * dt
+	# Coming down onto it (or level with it): above or at the top now and
+	# not climbing away, within the window.
+	if rel_y > t.grind_catch_above or rel_y < -t.grind_catch_below or vel.y > 0.5:
+		return no
+	if next_rel_y > 0.05 and rel_y > 0.05:
+		return no
+	var flat_v := Vector3(vel.x, 0.0, vel.z)
+	var flat_ab := Vector3(ab.x, 0.0, ab.z)
+	if flat_v.length() < 0.5 or flat_ab.length() < 0.01:
+		return no
+	var ang: float = rad_to_deg(flat_v.angle_to(flat_ab))
+	var dir: float = 1.0
+	if ang > 90.0:
+		ang = 180.0 - ang
+		dir = -1.0
+	if ang > t.grind_max_angle_deg:
+		return no
+	var travel: Vector3 = (flat_ab * dir).normalized()
+	var right: Vector3 = travel.cross(Vector3.UP)
+	return {"ok": true, "s": s, "dir": dir, "offset": flat_off.dot(right)}
+
+
+## Speed along the rail after locking on: the part of the velocity along
+## the rail is kept; the part across it is lost into the rail.
+static func grind_entry_speed(vel: Vector3, rail_dir: Vector3) -> float:
+	return maxf(vel.dot(rail_dir.normalized()), 0.0)
+
+
+## One grind step: gravity along the rail (signed by its slope in the travel
+## direction), rail friction and air drag. Returns the new speed (never below 0).
+static func grind_speed_step(t: SkaterTuning, speed: float, travel: Vector3, dt: float) -> float:
+	var d: Vector3 = travel.normalized()
+	var a: float = -t.gravity * d.y - t.grind_friction * sqrt(maxf(1.0 - d.y * d.y, 0.0)) - t.drag * speed * speed
+	return maxf(speed + a * dt, 0.0)
+
+
+## Balance on the rail: 0 is centred, +/-1 is falling off (right/left).
+## It grows away from centre on its own; steering against it brings it back.
+static func grind_balance_step(t: SkaterTuning, balance: float, steer: float, dt: float) -> float:
+	return balance + (t.grind_balance_instability * balance + t.grind_balance_control * steer) * dt
+
+
+## Balance you start a grind with: the base wobble plus how far off-centre you
+## caught the rail, leaning to that side.
+static func grind_start_balance(t: SkaterTuning, offset: float) -> float:
+	var side: float = 1.0 if offset >= 0.0 else -1.0
+	return side * t.grind_balance_start + 0.5 * offset / maxf(t.grind_catch_radius, 0.01)

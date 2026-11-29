@@ -16,7 +16,7 @@ var colors: Dictionary = {
 	"concrete": Color(0.74, 0.72, 0.69), "ledge": Color(0.78, 0.77, 0.74),
 	"skip": Color(0.98, 0.82, 0.18), "hazard": Color(0.85, 0.22, 0.18),
 	"boulder": Color(0.42, 0.36, 0.35), "rock": Color(0.36, 0.36, 0.39),
-	"rail": Color(0.62, 0.66, 0.72), "wood": Color(0.45, 0.32, 0.22),
+	"rail": Color(0.2, 0.22, 0.26), "wood": Color(0.45, 0.32, 0.22),
 	"rust": Color(0.72, 0.36, 0.16), "blue": Color(0.18, 0.42, 0.9),
 	"teal": Color(0.1, 0.7, 0.68), "green": Color(0.2, 0.82, 0.35),
 	"white": Color(0.95, 0.95, 0.95), "slate": Color(0.32, 0.36, 0.42),
@@ -198,10 +198,13 @@ func cylinder(p: Vector2, radius: float, height: float, lift: float, kind: Strin
 	node.add_child(mi)
 
 
-## Grind rail on posts from [param a] to [param b] at [param lift] (geometry
-## only until grinding exists; brief build order step 2).
+## Grind rail on posts from [param a] to [param b] at [param lift]; the
+## skater locks onto its top (GrindRail) when it comes down onto it.
 func rail(a: Vector2, b: Vector2, lift: float, kind: String) -> void:
-	_rail_between(ground(a, lift), ground(b, lift), kind)
+	var ta: Vector3 = ground(a, lift)
+	var tb: Vector3 = ground(b, lift)
+	_rail_between(ta, tb, kind)
+	add_child(GrindRail.make(ta + Vector3.UP * 0.07, tb + Vector3.UP * 0.07, "rail"))
 	var n: int = maxi(1, int(a.distance_to(b) / 5.0))
 	for i: int in n + 1:
 		var q: Vector2 = a.lerp(b, float(i) / n)
