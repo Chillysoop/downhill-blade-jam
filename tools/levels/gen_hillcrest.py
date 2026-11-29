@@ -72,9 +72,14 @@ BIG_LIPS = {(1, 1), (1, 2), (4, 3), (2, 4), (5, 0), (0, 2), (6, 1)}  # (row, col
 
 # --- Signature skip: the House Jump at Pine Terrace / Hillcrest -------------
 TERRACE_ROW = 3
-HOUSE = {"p": [0.0, -389.0], "s": [17.0, 0.0, 15.0], "top": -51.0, "c": "#e8d9b5"}
-DRIVEWAY = {"at": [0.0, -371.5], "length": 4.0, "height": 0.8, "width": 5.0}
-LOWER_TOP_Z = -399.0
+# Rebuilt 2026-11-29 (playtest 2026-11-28, finding 4): the driveway launches on
+# its own at 35-45 mph, the house sits lower with a pitched roof (ridge at
+# HOUSE_RIDGE), so coming up short lands on the back slope of the roof and rolls
+# off onto lower Hillcrest; a clean clear lands on the 30% street.
+HOUSE = {"p": [0.0, -388.5], "s": [17.0, 0.0, 14.0], "top": -54.5, "c": "#e8d9b5"}
+HOUSE_RIDGE = -53.0
+DRIVEWAY = {"at": [0.0, -371.5], "length": 4.0, "height": 1.3, "width": 5.0}
+LOWER_TOP_Z = -397.0
 LOWER_TOP_Y = -56.0
 LOWER_STEEP = 0.30
 LOWER_STEEP_END = -445.0
@@ -88,6 +93,7 @@ STEP_RISERS = 6
 STEP_TREAD = 0.48
 STEP_WIDTH = 15.0     # whole stairway: stairs plus the smooth runway beside them
 STEP_RUNWAY = 4.5     # smooth sloped runway on the right: the slow way down, no gapping needed
+STEP_HANDRAIL_H = 0.95  # handrail top above the line from the top step to the bottom one
 STEP_SINK = 0.05      # step tops sit this far under the street so you roll off, never into, an edge
 
 # --- Alleys and lanes: narrow crossovers between streets --------------------
@@ -125,6 +131,10 @@ works_zones = []        # (x, z) of each dig: parked cars keep clear
 CURB_CUT = 4.0          # corners are flush this far along the cross street: you can cut a jog tight without tripping on a curb
 
 # --- Traffic and crowds ---------------------------------------------------------
+ALTA_GAP = {"row": 1, "z": -200.0, "kh": 1.1, "gap": 7.0}
+SIDEWALK_LEDGES = [(1, 1, 1), (4, 0, 1), (2, 3, -1), (6, 4, -1), (7, 2, 1), (0, 4, -1)]   # (block row, column, side)
+CORNER_SETBACK = 6.0   # corner groups wait this far back along the downhill street's sidewalk
+CROSSING_SHARE = 0.25  # share of downhill-street crosswalks with someone walking across
 CROSS_TRAFFIC_ROWS = {1: (8.5, 0.0), 4: (9.0, 3.0), 6: (8.0, 7.0), 8: (9.5, 1.5)}  # row: (speed, phase)
 CABLE_CAR_COL = 3
 SEED = 4242
@@ -149,6 +159,18 @@ OPEN_KINDS = ["park", "plaza", "parking"]
 # one long run-up, and you have to reach it first.
 JOG = 16.0                           # each street sits this far left or right of its column line
 STRAIGHT_BLOCKS = {(2, 2), (3, 2)}   # (block row, column) kept on the line: the House Jump run-up
+# Playtest 2026-11-28 (finding 3): jogging at every cross street made every line
+# a stop-start slalom. Now about half the cross streets jog and the other half
+# run straight through, so there are two-block runs to tuck, but no street runs
+# straight for long and the drop-in still T-junctions at Crest Way. Offsets in
+# units of JOG, block rows 0..8, per column (Quarry .. Tidewater).
+JOG_TABLE = [
+    [1, 1, 0, 0, -1, -1, 0, 1, 1],     # Quarry: jogs at Sacra, Larch, Wharf Hill, Lower Court
+    [-1, 0, 0, 1, 1, 0, -1, -1, 0],    # Vesper
+    [1, 1, 0, 0, 0, -1, -1, 0, 0],     # Hillcrest: Crest T, Sacra, the Steps, Lower Court
+    [0, -1, -1, 0, 0, 1, 1, 0, -1],    # Juniper
+    [-1, -1, 0, 1, 1, 0, 0, -1, -1],   # Tidewater
+]
 IX_HALF = JOG + HALF                 # half-length of an intersection along its cross street (covers both mouths)
 X_EDGE = 292.0                       # cross streets run out to here either side
 
@@ -181,7 +203,7 @@ def block_off(r, c):
     """Sideways jog of column c's street on block row r (row r down to row r + 1)."""
     if (r, c) in STRAIGHT_BLOCKS:
         return 0.0
-    return JOG if (r + c) % 2 == 0 else -JOG
+    return JOG * JOG_TABLE[c][r]
 
 
 def bx(r, c):
@@ -463,6 +485,11 @@ lot_row(-HALF, -HALF, 14.0, row_z(0) + HALF + DEPTH, False, -1, DEPTH)
 lot_row(HALF, HALF, 14.0, row_z(0) + HALF + DEPTH, False, +1, DEPTH)
 
 houses.append(dict(HOUSE))   # the jump house, roof below the terrace
+_hz0 = HOUSE["p"][1] + HOUSE["s"][2] / 2
+_hz1 = HOUSE["p"][1] - HOUSE["s"][2] / 2
+for _za, _zb, _ya, _yb in ((_hz0, HOUSE["p"][1], HOUSE["top"], HOUSE_RIDGE), (HOUSE["p"][1], _hz1, HOUSE_RIDGE, HOUSE["top"])):
+    features.append({"type": "ramp", "id": "jump_house_roof", "a": [HOUSE["p"][0], _za], "b": [HOUSE["p"][0], _zb],
+                     "lift_a": _ya, "lift_b": _yb, "width": HOUSE["s"][0] + 0.6, "thickness": 1.6, "kind": "#8a4b3c", "plane": "abs"})
 
 # Dress the open blocks. Their ground is the smooth lot plane between the four
 # intersections, painted concrete; what sits on it is sparse so lines stay free.
@@ -555,6 +582,8 @@ for s_ in streets:
     wr = int(sid.split("_")[-1])
     if (wr, wc) in STRAIGHT_BLOCKS:
         continue
+    if wr + 1 >= len(ROWS) or block_off(wr + 1, wc) != block_off(wr, wc):
+        continue   # the jog below (or the Bayfront crossing) already makes you steer
     p0, p3 = s_["points"][0], s_["points"][-1]
     side = 1 if (wr * 3 + wc) % 2 else -1
     wz = p0[1] + (p3[1] - p0[1]) * rng.uniform(0.3, 0.5)
@@ -562,6 +591,25 @@ for s_ in streets:
     works.append({"p": [round(wx, 2), round(wz, 2)], "s": [WORKS_W, 1.05, WORKS_L], "c": "#d9822b", "lift": 0.0})
     works_zones.append((wx, wz))
 features.append({"type": "solids", "id": "street_works", "style": "prop", "items": works})
+
+# Alta gap (playtest 2026-11-28: "a smaller ollie gap earlier on the same street"):
+# a plank kicker over an open dig on the left half of Hillcrest's Alta block.
+# Too slow and you hit the far side; the right half of the road rides round it.
+_gx = bx(ALTA_GAP["row"], 2) - 1.5
+features.append({"type": "gap", "id": "alta_gap", "at": [_gx, ALTA_GAP["z"]], "heading": 0,
+                 "kicker": {"length": 2.6, "height": ALTA_GAP["kh"], "width": 4.0, "kind": "wood"}, "gap": ALTA_GAP["gap"],
+                 "landing": {"length": 9.0, "drop": 0.6, "width": 4.0, "kind": "#b9b5ad"}})
+works_zones.append((_gx, ALTA_GAP["z"]))
+
+# Sidewalk ledges (playtest 2026-11-28: rails and ledges on the lines): a low
+# planter edge just inside the curb on a few straight blocks, to grind or ignore.
+ledge_sides = set()
+for (lr, lc, side) in SIDEWALK_LEDGES:
+    p0, p3 = block_profile(lc, lr)[0], block_profile(lc, lr)[-1]
+    lx = bx(lr, lc) + side * (ROAD / 2 + 0.7)
+    features.append({"type": "ledge", "id": "ledge_%d_%d" % (lr, lc), "a": [lx, p0[1] - 14], "b": [lx, p3[1] + 12],
+                     "height": 0.55, "width": 0.5})
+    ledge_sides.add((lr, lc, side))
 features.append({"type": "solids", "id": "houses", "style": "building", "items": houses})
 features.append({"type": "solids", "id": "downtown", "style": "building", "items": downtown})
 
@@ -607,6 +655,11 @@ for side in (-1, 1):
         hedges.append({"p": [x + side * (STEP_WIDTH / 2 + 0.8), round(zz - 2, 2)], "s": [1.6, 1.3, 3.8], "c": "#3f6b3a"})
         zz -= 4.2
 features.append({"type": "solids", "id": "steps_hedges", "style": "prop", "items": hedges})
+# Steps handrails (grindable): between the stairs and the runway, and down the far edge.
+_s0 = row_z(STEPS_ROW) - HALF - 1.0
+for _hx in (x + STEP_WIDTH / 2 - STEP_RUNWAY, x - STEP_WIDTH / 2 + 0.3):
+    features.append({"type": "rail", "id": "steps_handrail", "a": [_hx, _s0], "b": [_hx, z_end + 1.0],
+                     "y_a": level(STEPS_ROW, 2) + STEP_HANDRAIL_H, "y_b": level(STEPS_ROW + 1, 2) + STEP_HANDRAIL_H})
 
 # --- Parked cars -------------------------------------------------------------------
 PARK = ROAD / 2 - 1.15
@@ -703,12 +756,14 @@ for r in range(len(ROWS)):
             for sz in (-1, 1):
                 if rng.random() < 0.7:
                     xm = bx(r - 1, c) if sz > 0 else bx(r, c)   # corners of the mouth on that side
-                    cx, cz = xm + sx * (HALF - 1.6), z + sz * (HALF - 1.6)
-                    features.append({"type": "crowd", "id": "corner_%d" % crowd_id, "a": [cx, cz], "b": [cx + sx * 1.5, cz + sz * 1.5],
-                                     "count": rng.randint(1, 4), "spread": 0.7, "seed": crowd_id})
+                    # Playtest 2026-11-28: people stood on the apex of every jog. They
+                    # now wait back from the corner on the building side of the sidewalk.
+                    cx, cz = xm + sx * (HALF - 0.9), z + sz * (HALF + CORNER_SETBACK)
+                    features.append({"type": "crowd", "id": "corner_%d" % crowd_id, "a": [cx, cz], "b": [cx, cz + sz * 2.0],
+                                     "count": rng.randint(1, 3), "spread": 0.4, "seed": crowd_id})
                     crowd_id += 1
         # People crossing the downhill street's crosswalks.
-        if (r, c) not in ((TERRACE_ROW, 2), (STEPS_ROW, 2)) and rng.random() < 0.45:
+        if (r, c) not in ((TERRACE_ROW, 2), (STEPS_ROW, 2)) and rng.random() < CROSSING_SHARE:
             zc = z - HALF + 1.6
             features.append({"type": "crowd", "id": "crossing_%d" % crowd_id, "a": [x - 6.5, zc], "b": [x + 6.5, zc],
                              "count": 0, "walkers": rng.randint(1, 2), "spread": 0.6, "seed": crowd_id, "walk_speed": 1.3})
@@ -719,7 +774,11 @@ for s in streets:
     if not sid.split("_")[-1].isdigit():
         continue
     p0, p3 = s["points"][0], s["points"][-1]
+    _names = [cc[0].split()[0].lower() for cc in COLS]
+    _sc = _names.index(sid.split("_")[0]) if sid.split("_")[0] in _names else -1
     for side in (-1, 1):
+        if (int(sid.split("_")[-1]), _sc, side) in ledge_sides:
+            continue
         if rng.random() < 0.55:
             x = p0[0] + side * SW_OFF
             za = rng.uniform(p3[1] + 10, p0[1] - 10)
@@ -798,16 +857,17 @@ def street_route(cols, house=False, steps_runway=True):
         x = bx(r, c)
         z = row_z(r)
         if house and r == TERRACE_ROW:
-            pts += [[x, z + HALF + 25, 66], [x, -360, 66, 0.5], [x, -380, 0], [x, -420]]
+            pts += [[x, z + HALF + 25, 66], [x, -360, 66], [x, -380, 0], [x, -420]]
             prev_x = x
             continue
         steps = c == 2 and r == STEPS_ROW and steps_runway
         if steps:   # aim for the smooth runway beside the stairs
             x = x + STEP_WIDTH / 2 - STEP_RUNWAY / 2
-        cap_z = min(z + HALF + 30, pts[-1][1] - 2)   # brake early: arriving fast at a jog is a bail
-        pts.append([prev_x, cap_z, JOG_CAP])
-        if cap_z - 2 > z + HALF + 6:
-            pts.append([prev_x, z + HALF + 6])
+        if abs(x - prev_x) > 1 or steps:
+            cap_z = min(z + HALF + 30, pts[-1][1] - 2)   # brake early: arriving fast at a jog is a bail
+            pts.append([prev_x, cap_z, JOG_CAP])
+            if cap_z - 2 > z + HALF + 6:
+                pts.append([prev_x, z + HALF + 6])
         if abs(x - prev_x) > 2 * IX_HALF:   # changing column: ride the cross street
             pts += [[prev_x + math.copysign(10, x - prev_x), z - 1.5], [x - math.copysign(14, x - prev_x), z - 2.5]]
         elif steps:   # square up on the cross street: the runway is narrow
@@ -824,7 +884,7 @@ def street_route(cols, house=False, steps_runway=True):
                 side = 1 if wx > x else -1
                 pts += [[x - side * 3.4, wz + 12], [x - side * 3.4, wz - 7]]
         prev_x = x
-    pts += [[prev_x, min(PROM_Z + PROM_W / 2 + 30, pts[-1][1] - 2), JOG_CAP], [(prev_x + PIER_X) / 2, PROM_Z], [PIER_X, SEAWALL_Z - 3, 0], [PIER_X, -1110]]
+    pts += [[prev_x, min(PROM_Z + PROM_W / 2 + 30, pts[-1][1] - 2), JOG_CAP], [prev_x, PROM_Z + 4], [(prev_x + PIER_X) / 2, PROM_Z], [PIER_X, SEAWALL_Z - 3, 0], [PIER_X, -1110]]
     return pts
 
 

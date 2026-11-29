@@ -50,7 +50,10 @@ func place(f: Dictionary) -> void:
 			cylinder(_v2(f["at"]), float(f["radius"]), float(f["height"]), float(f.get("lift", 0.0)),
 				f.get("kind", "rock"), bool(f.get("collide", true)), float(f.get("top_radius", -1.0)))
 		"rail":
-			rail(_v2(f["a"]), _v2(f["b"]), float(f.get("lift", 0.6)), f.get("kind", "rail"))
+			if f.has("y_a"):
+				rail_abs(_v2(f["a"]), _v2(f["b"]), float(f["y_a"]), float(f["y_b"]), f.get("kind", "rail"))
+			else:
+				rail(_v2(f["a"]), _v2(f["b"]), float(f.get("lift", 0.6)), f.get("kind", "rail"))
 		"gap":
 			gap(f)
 		"ledge":
@@ -217,6 +220,23 @@ func rail(a: Vector2, b: Vector2, lift: float, kind: String) -> void:
 		var q: Vector2 = a.lerp(b, float(i) / n)
 		var g: Vector3 = ground(q)
 		_static_box(g + Vector3(0, lift * 0.5, 0), Basis.IDENTITY, Vector3(0.12, lift, 0.12), "metal", true)
+
+
+## Grind rail whose top runs at absolute heights [param ya] to [param yb]
+## (a handrail down a stairway, where the ground under it is the stair bed).
+## Posts run from the rail down to the terrain.
+func rail_abs(a: Vector2, b: Vector2, ya: float, yb: float, kind: String) -> void:
+	var ta := Vector3(a.x, ya, a.y)
+	var tb := Vector3(b.x, yb, b.y)
+	_rail_between(ta, tb, kind)
+	add_child(GrindRail.make(ta + Vector3.UP * 0.07, tb + Vector3.UP * 0.07, "rail"))
+	var n: int = maxi(1, int(a.distance_to(b) / 5.0))
+	for i: int in n + 1:
+		var u: float = float(i) / n
+		var top: Vector3 = ta.lerp(tb, u)
+		var gy: float = terrain.height_at(top.x, top.z)
+		var h: float = maxf(top.y - gy, 0.2)
+		_static_box(Vector3(top.x, gy + h * 0.5, top.z), Basis.IDENTITY, Vector3(0.12, h, 0.12), "metal", true)
 
 
 func _rail_between(ta: Vector3, tb: Vector3, kind: String) -> void:

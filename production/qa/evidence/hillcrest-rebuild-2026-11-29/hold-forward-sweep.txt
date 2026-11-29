@@ -1,0 +1,50 @@
+wrote /home/claude/downhill-blade-jam/assets/data/course_hillcrest_drop.json: 68 streets, 562 features, 3414 merged items, 216 sidewalk slabs
+  Quarry St      grades %: [10, 5, 13, 24, 22, 11, 4, 8, 20]
+  Vesper St      grades %: [16, 22, 7, 19, 21, 12, 6, 7, 9]
+  Hillcrest Ave  grades %: [16, 20, 19, 22, 15, 13, 9, 5, 5]
+  Juniper St     grades %: [13, 20, 17, 11, 12, 24, 13, 6, 9]
+  Tidewater St   grades %: [12, 22, 16, 5, 11, 20, 22, 8, 11]
+b0_0 start_z=-51.5 lowest_z=-87.8 first_crash=5.62 Hit the street works at 27 mph 
+b0_1 start_z=-51.5 lowest_z=-159.3 first_crash=9.97 Hit a building at 37 mph 
+b0_2 start_z=-51.5 lowest_z=-80.3 first_crash=5.10 Hit the street works at 27 mph 
+b0_3 start_z=-51.5 lowest_z=-166.3 first_crash=10.76 Hit an obstacle at 38 mph 
+b0_4 start_z=-51.5 lowest_z=-87.0 first_crash=5.50 Hit the street works at 27 mph 
+b1_0 start_z=-161.5 lowest_z=-303.0 first_crash=13.92 Hit an obstacle at 36 mph 
+b1_1 start_z=-161.5 lowest_z=-184.7 first_crash=4.51 Hit the street works at 27 mph 
+b1_2 start_z=-161.5 lowest_z=-277.8 first_crash=11.05 Hit an obstacle at 38 mph 
+b1_3 start_z=-161.5 lowest_z=-200.7 first_crash=5.45 Hit the street works at 32 mph 
+b1_4 start_z=-161.5 lowest_z=-269.3 first_crash=9.38 Hit a building at 41 mph 
+b2_0 start_z=-271.5 lowest_z=-306.2 first_crash=5.39 Hit the street works at 27 mph 
+b2_1 start_z=-271.5 lowest_z=-413.2 first_crash=10.90 Hit an obstacle at 32 mph 
+b2_2 start_z=-271.5 lowest_z=-595.6 first_crash=21.66 Hit an obstacle at 45 mph 
+b2_3 start_z=-271.5 lowest_z=-406.8 first_crash=9.83 Hit a building at 37 mph 
+b2_4 start_z=-271.5 lowest_z=-489.3 first_crash=16.97 Hit a building at 35 mph 
+b3_0 start_z=-381.5 lowest_z=-498.3 first_crash=9.71 Hit an obstacle at 45 mph 
+b3_1 start_z=-381.5 lowest_z=-413.2 first_crash=4.91 Hit the street works at 29 mph 
+b3_3 start_z=-381.5 lowest_z=-406.8 first_crash=4.61 Hit the street works at 24 mph 
+b3_4 start_z=-381.5 lowest_z=-416.7 first_crash=5.83 Hit the street works at 24 mph 
+b4_0 start_z=-491.5 lowest_z=-519.5 first_crash=4.56 Hit the street works at 29 mph 
+b4_1 start_z=-491.5 lowest_z=-606.2 first_crash=9.83 Hit an obstacle at 41 mph 
+b4_2 start_z=-491.5 lowest_z=-595.6 first_crash=9.77 Hit an obstacle at 37 mph 
+b4_3 start_z=-491.5 lowest_z=-599.3 first_crash=10.72 Hit a building at 35 mph 
+b4_4 start_z=-491.5 lowest_z=-599.3 first_crash=10.58 Hit a building at 34 mph 
+b5_0 start_z=-601.5 lowest_z=-819.3 first_crash=10.92 Hit a building at 34 mph 
+b5_1 start_z=-601.5 lowest_z=-747.7 first_crash=10.44 Hit a building at 34 mph 
+b5_3 start_z=-601.5 lowest_z=-634.4 first_crash=4.88 Hit the street works at 32 mph 
+b5_4 start_z=-601.5 lowest_z=-631.6 first_crash=4.77 Hit the street works at 29 mph 
+b6_0 start_z=-711.5 lowest_z=-819.3 first_crash=11.74 Hit a building at 30 mph 
+b6_1 start_z=-711.5 lowest_z=-747.7 first_crash=6.15 Hit the street works at 24 mph 
+b6_2 start_z=-711.5 lowest_z=-925.7 first_crash=18.00 Hit an obstacle at 34 mph 
+b6_3 start_z=-711.5 lowest_z=-827.9 first_crash=10.76 Hit an obstacle at 35 mph 
+b6_4 start_z=-711.5 lowest_z=-828.5 first_crash=9.88 Hit a building at 35 mph 
+b7_0 start_z=-821.5 lowest_z=-846.1 first_crash=4.65 Hit the street works at 22 mph 
+b7_1 start_z=-821.5 lowest_z=-1012.1 first_crash=16.75 Hit the seawall rail at 34 mph 
+b7_2 start_z=-821.5 lowest_z=-925.7 first_crash=5.35 Hit the street works at 23 mph 
+b7_3 start_z=-821.5 lowest_z=-925.7 first_crash=11.10 Hit an obstacle at 31 mph 
+b7_4 start_z=-821.5 lowest_z=-850.1 first_crash=5.03 Hit the street works at 24 mph 
+b8_0 start_z=-931.5 lowest_z=-1012.1 first_crash=7.96 Hit the seawall rail at 35 mph 
+b8_1 start_z=-931.5 lowest_z=-1012.1 first_crash=8.98 Hit the seawall rail at 30 mph 
+b8_2 start_z=-931.5 lowest_z=-1106.8 first_crash=none FINISH 0:16.59
+b8_3 start_z=-931.5 lowest_z=-1012.1 first_crash=9.03 Hit the seawall rail at 30 mph 
+b8_4 start_z=-931.5 lowest_z=-1012.1 first_crash=8.78 Hit the seawall rail at 31 mph 
+summit start_z=20 lowest_z=-49.3 first_crash=7.28 Hit a building at 32 mph 
